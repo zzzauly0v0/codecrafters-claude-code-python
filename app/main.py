@@ -28,7 +28,6 @@ def main():
     client = OpenAI(api_key=API_KEY, base_url=BASE_URL)
     # 定义对话角色信息(初始化的信息)
     user_message: ChatCompletionUserMessageParam = {"role": "user", "content": args.p}
-    # assistant_message: ChatCompletionAssistantMessageParam = {"role": "assistant", "content": null }
     # 定义对话历史列表,用户消息
     messages: List[ChatCompletionMessageParam] = [user_message]
 
@@ -65,7 +64,7 @@ def main():
         # 获取消息详情的对象
         message = chat.choices[0].message
         # 将详情对象放入messages中
-        messages.apend(message.to_dict())
+        messages.append(message.to_dict())
         for tc in chat.choices[0].message.tool_calls or []:
             # 将函数参数解析为JSON字符串以获取参数
             args = json.loads(tc.function.arguments)
