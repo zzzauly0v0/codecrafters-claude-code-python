@@ -11,6 +11,7 @@ from openai.types.chat import (
     ChatCompletionUserMessageParam, # 用户消息专用
     ChatCompletionFunctionToolParam, # 函数工具细节
     ChatCompletionAssistantMessageParam , # 正常消息
+    ChatCompletionToolMessageParam # 工具信息
 )
 
 API_KEY = os.getenv("OPENROUTER_API_KEY")
@@ -62,7 +63,17 @@ def main():
 
         if not chat.choices or len(chat.choices) == 0:
             raise RuntimeError("no choices in response")
-
+        if chat.choices[0].message.content:
+            # 获取最推荐的消息
+            print(chat.choices[0].message.content)
+        # 记录助手的响应
+        assistant_message: ChatCompletionAssistantMessageParam = {
+            "role":"assistant",
+            "content": chat.choices[0]["content"],
+            "tool_calls": chat.choices[0]["tool_calls"],
+        }
+        # 添加到messages数组中
+        messages.append(assistant_message)
         for tc in chat.choices[0].message.tool_calls or []:
             # 将函数参数解析为JSON字符串以获取参数
             args = json.loads(tc.function.arguments)
@@ -70,14 +81,12 @@ def main():
             if tc.function.name == "Read":
                 with open(args["file_path"]) as f:
                     content = f.read()
-
-                tool_message: ChatCompletionAssistantMessageParam = {
-                    "role": "assistant",
-                    "tool_calls": tc.id,
-                    "content": content,
-                }
-                messages.append(tool_message)
-            continue
+            tool_message: ChatCompletionToolMessageParam = {
+                "role": "tool",
+                "tool_call_id": tc.id,
+                "content": content,
+            }
+            messages.append(tool_message)
         if chat.choices[0].message.content:
             # 获取最推荐的消息
             print(chat.choices[0].message.content)
