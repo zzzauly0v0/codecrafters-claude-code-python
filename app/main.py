@@ -5,7 +5,6 @@ import sys
 from typing import List
 
 from openai import OpenAI
-
 from openai.types.chat import (
     ChatCompletionMessageParam, # 通用对话消息
     ChatCompletionToolUnionParam, # 工具定义联合体
@@ -29,7 +28,7 @@ def main():
     client = OpenAI(api_key=API_KEY, base_url=BASE_URL)
     # 定义对话角色信息
     user_message: ChatCompletionUserMessageParam = {"role": "user", "content": args.p}
-    assistant_message: ChatCompletionAssistantMessageParam = {"role": "assistant", "content":"Summarize the README for me." }
+    assistant_message: ChatCompletionAssistantMessageParam = {"role": "assistant", "content": null }
     # 定义对话历史列表,用户消息
     messages: List[ChatCompletionMessageParam] = [user_message, assistant_message]
 
