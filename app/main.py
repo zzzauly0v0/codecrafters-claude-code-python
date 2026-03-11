@@ -10,7 +10,7 @@ from openai.types.chat import (
     ChatCompletionToolUnionParam, # 工具定义联合体
     ChatCompletionUserMessageParam, # 用户消息专用
     ChatCompletionFunctionToolParam, # 函数工具细节
-    ChatCompletionAssistantMessageParam, # 定义助手消息
+
 )
 
 API_KEY = os.getenv("OPENROUTER_API_KEY")
