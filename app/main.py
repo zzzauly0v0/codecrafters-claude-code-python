@@ -12,14 +12,12 @@ def main():
     p = argparse.ArgumentParser()
     p.add_argument("-p", required=True)
     args = p.parse_args()
-    tool_calls = ["Read"]
     if not API_KEY:
         raise RuntimeError("OPENROUTER_API_KEY is not set")
 
     client = OpenAI(api_key=API_KEY, base_url=BASE_URL)
 
-    user_message: Chat
-    # 工具声明
+    # 工具声明 (发起请求并获取模型回复的核心方法)
     chat = client.chat.completions.create(
         model="anthropic/claude-haiku-4.5",
         messages=[{"role": "user", "content": args.p}],
@@ -49,6 +47,23 @@ def main():
     if not chat.choices or len(chat.choices) == 0:
         raise RuntimeError("no choices in response")
 
+    # 模型生成的具体消息
+    message = chat.choices[0].message
+    # 调用的工具数组
+    tool_calls = message.tool_calls
+    if tool_calls:
+        first_call = tool_calls[0]
+        function_name = first_call.name
+        # 提取第一个tool_calls并获取函数名和参数
+        arguments_json = first_call.arguments
+        # 转换为json字符串
+        arguments = json.loads(arguments_json)
+        # 获取需要操作的文件信息
+        file_path = arguments["file_path"]
+        with open(file_path,"r") as f:
+            content = f.read()
+        print(content)
+    else:
 
 
     # You can use print statements as follows for debugging, they'll be visible when running tests.
