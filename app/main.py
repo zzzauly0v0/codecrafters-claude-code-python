@@ -31,7 +31,6 @@ def main():
     user_message: ChatCompletionUserMessageParam = {"role": "user", "content": args.p}
     # 定义对话历史列表,用户消息
     messages: List[ChatCompletionMessageParam] = [user_message]
-
     # 工具调用联合
     read_tool: ChatCompletionFunctionToolParam = {
         "type": "function",
@@ -52,7 +51,6 @@ def main():
     }
     # 工具列表联合
     tools: List[ChatCompletionToolUnionParam] = [read_tool]
-
     # 代理循环功能
     while True:
         chat = client.chat.completions.create(
@@ -60,33 +58,31 @@ def main():
             messages=messages,
             tools=tools,
         )
-
+        response_message = chat.choices[0].message
         if not chat.choices or len(chat.choices) == 0:
             raise RuntimeError("no choices in response")
-        if chat.choices[0].message.content:
-            # 获取最推荐的消息
-            print(chat.choices[0].message.content)
         # 记录助手的响应
         assistant_message: ChatCompletionAssistantMessageParam = {
             "role":"assistant",
-            "content": chat.choices[0]["content"],
-            "tool_calls": chat.choices[0]["tool_calls"],
+            "content": response_message.content,
         }
         # 添加到messages数组中
         messages.append(assistant_message)
-        for tc in chat.choices[0].message.tool_calls or []:
-            # 将函数参数解析为JSON字符串以获取参数
-            args = json.loads(tc.function.arguments)
-            # 执行名字为Read的工具函数
-            if tc.function.name == "Read":
-                with open(args["file_path"]) as f:
-                    content = f.read()
-            tool_message: ChatCompletionToolMessageParam = {
-                "role": "tool",
-                "tool_call_id": tc.id,
-                "content": content,
-            }
-            messages.append(tool_message)
+        if response_message.tool_calls:
+            for tc in chat.choices[0].message.tool_calls or []:
+                # 将函数参数解析为JSON字符串以获取参数
+                args = json.loads(tc.function.arguments)
+                # 执行名字为Read的工具函数
+                if tc.function.name == "Read":
+                    with open(args["file_path"]) as f:
+                        content = f.read()
+                tool_message: ChatCompletionToolMessageParam = {
+                    "role": "tool",
+                    "tool_call_id": tc.id,
+                    "content": content,
+                }
+                messages.append(tool_message)
+            continue
         if chat.choices[0].message.content:
             # 获取最推荐的消息
             print(chat.choices[0].message.content)
