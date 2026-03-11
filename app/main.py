@@ -12,12 +12,13 @@ def main():
     p = argparse.ArgumentParser()
     p.add_argument("-p", required=True)
     args = p.parse_args()
-
+    tool_calls = ["Read"]
     if not API_KEY:
         raise RuntimeError("OPENROUTER_API_KEY is not set")
 
     client = OpenAI(api_key=API_KEY, base_url=BASE_URL)
 
+    user_message: Chat
     # 工具声明
     chat = client.chat.completions.create(
         model="anthropic/claude-haiku-4.5",
@@ -42,10 +43,13 @@ def main():
                 }
             }
         ]
+
     )
 
     if not chat.choices or len(chat.choices) == 0:
         raise RuntimeError("no choices in response")
+
+
 
     # You can use print statements as follows for debugging, they'll be visible when running tests.
     print("Logs from your program will appear here!", file=sys.stderr)
