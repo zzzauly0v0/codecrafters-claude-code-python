@@ -88,7 +88,7 @@ def main():
         }
     }
     # 工具列表联合
-    tools: List[ChatCompletionToolUnionParam] = [read_tool, write_tool]
+    tools: List[ChatCompletionToolUnionParam] = [read_tool, write_tool, bash_tool]
     # 代理循环功能
     while True:
         chat = client.chat.completions.create(
