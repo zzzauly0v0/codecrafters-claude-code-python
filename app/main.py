@@ -117,6 +117,12 @@ def main():
                             f.write(content)
                     except Exception as e:
                         print(e)
+                    tool_message: ChatCompletionToolMessageParam = {
+                        "role": "tool",
+                        "tool_call_id": tc.id,
+                        "content": content,
+                    }
+                    messages.append(tool_message)
             continue
         if chat.choices[0].message.content:
             # 获取最推荐的消息
