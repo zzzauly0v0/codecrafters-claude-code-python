@@ -1,6 +1,7 @@
 import argparse
 import os
 import sys
+import json
 
 from openai import OpenAI
 
@@ -53,9 +54,9 @@ def main():
     tool_calls = message.tool_calls
     if tool_calls:
         first_call = tool_calls[0]
-        function_name = first_call.name
+        function_name = first_call.function.name
         # 提取第一个tool_calls并获取函数名和参数
-        arguments_json = first_call.arguments
+        arguments_json = first_call.function.arguments
         # 转换为json字符串
         arguments = json.loads(arguments_json)
         # 获取需要操作的文件信息
@@ -64,7 +65,7 @@ def main():
             content = f.read()
         print(content)
     else:
-        print("no tool calls")
+        print(chat.choices[0].message.content)
 
     # You can use print statements as follows for debugging, they'll be visible when running tests.
     print("Logs from your program will appear here!", file=sys.stderr)
