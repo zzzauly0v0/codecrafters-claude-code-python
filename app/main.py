@@ -58,30 +58,32 @@ def main():
             messages=messages,
             tools=tools,
         )
-        response_message = chat.choices[0].message
         if not chat.choices or len(chat.choices) == 0:
             raise RuntimeError("no choices in response")
-        # 记录助手的响应
-        assistant_message: ChatCompletionAssistantMessageParam = {
-            "role":"assistant",
-            "content": response_message.content,
-        }
-        # 添加到messages数组中
-        messages.append(assistant_message)
+        response_message = chat.choices[0].message
+        # # 记录助手的响应
+        # assistant_message: ChatCompletionAssistantMessageParam = {
+        #     "role":"assistant",
+        #     "content": response_message.content or "",
+        # }
+        # # 添加到messages数组中
+        # if response_message.tool_calls:
+        #     assistant_message["tool_calls"] = response_message.tool_calls
+        # messages.append(assistant_message)
+        messages.append(response_message.to_dict())
         if response_message.tool_calls:
             for tc in chat.choices[0].message.tool_calls or []:
-                # 将函数参数解析为JSON字符串以获取参数
-                args = json.loads(tc.function.arguments)
-                # 执行名字为Read的工具函数
                 if tc.function.name == "Read":
-                    with open(args["file_path"]) as f:
+                    args = json.loads(tc.function.arguments)
+                    file_path = args["file_path"]
+                    with open(file_path,"r") as f:
                         content = f.read()
-                tool_message: ChatCompletionToolMessageParam = {
-                    "role": "tool",
-                    "tool_call_id": tc.id,
-                    "content": content,
-                }
-                messages.append(tool_message)
+                    tool_message: ChatCompletionToolMessageParam = {
+                        "role": "tool",
+                        "tool_call_id": tc.id,
+                        "content": content,
+                    }
+                    messages.append(tool_message)
             continue
         if chat.choices[0].message.content:
             # 获取最推荐的消息
