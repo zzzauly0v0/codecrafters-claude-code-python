@@ -102,12 +102,7 @@ def main():
             raise RuntimeError("no choices in response")
         # 提取ai原话
         response_message = chat.choices[0].message
-        assistant_message: ChatCompletionAssistantMessageParam = {
-            "role":"assistant",
-            "content": response_message.content,
-        }
-        # 让助手模板存放消息
-        messages.append(assistant_message)
+        messages.append(response_message.to_dict())
         if response_message.tool_calls:
             for tc in chat.choices[0].message.tool_calls or []:
                 if tc.function.name == "Read":
