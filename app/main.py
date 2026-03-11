@@ -49,8 +49,29 @@ def main():
             },
         },
     }
+    write_tool: ChatCompletionFunctionToolParam = {
+        "type": "function",
+        "function": {
+            "name": "Write",
+            "description": "Write content to a file",
+            "parameters": {
+                "type": "object",
+                "required": ["file_path","content"],
+                "properties": {
+                    "file_path": {
+                        "type": "string",
+                        "description": "The path of the file to write to",
+                    },
+                    "content": {
+                        "type": "string",
+                        "description": "The content to write to the file"
+                    }
+                }
+            }
+        }
+    }
     # 工具列表联合
-    tools: List[ChatCompletionToolUnionParam] = [read_tool]
+    tools: List[ChatCompletionToolUnionParam] = [read_tool, write_tool]
     # 代理循环功能
     while True:
         chat = client.chat.completions.create(
@@ -84,6 +105,18 @@ def main():
                         "content": content,
                     }
                     messages.append(tool_message)
+                if tc.function.name == "Write":
+                    args = json.loads(tc.function.arguments)
+                    file_path = args["file_path"]
+                    content = args["content"]
+                    directory = os.path.dirname(file_path)
+                    if directory and not os.path.exists(directory):
+                        os.makedirs(directory, exist_ok=True)
+                    try:
+                        with open(file_path,"w") as f:
+                            f.write(content)
+                    except Exception as e:
+                        print(e)
             continue
         if chat.choices[0].message.content:
             # 获取最推荐的消息
