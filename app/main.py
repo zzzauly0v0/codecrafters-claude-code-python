@@ -11,7 +11,6 @@ from openai.types.chat import (
     ChatCompletionUserMessageParam, # 用户消息专用
     ChatCompletionFunctionToolParam, # 函数工具细节
     ChatCompletionToolMessageParam, # 工具信息
-    ChatCompletionAssistantMessageParam
 )
 
 API_KEY = os.getenv("OPENROUTER_API_KEY")
