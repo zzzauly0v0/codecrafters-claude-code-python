@@ -5,11 +5,13 @@ import sys
 from typing import List
 
 from openai import OpenAI
+
 from openai.types.chat import (
-    ChatCompletionMessageParam,
-    ChatCompletionToolUnionParam,
-    ChatCompletionUserMessageParam,
-    ChatCompletionFunctionToolParam,
+    ChatCompletionMessageParam, # 通用对话消息
+    ChatCompletionToolUnionParam, # 工具定义联合体
+    ChatCompletionUserMessageParam, # 用户消息专用
+    ChatCompletionFunctionToolParam, # 函数工具细节
+    ChatCompletionAssistantMessageParam, # 定义助手消息
 )
 
 API_KEY = os.getenv("OPENROUTER_API_KEY")
@@ -25,11 +27,13 @@ def main():
         raise RuntimeError("OPENROUTER_API_KEY is not set")
 
     client = OpenAI(api_key=API_KEY, base_url=BASE_URL)
-
+    # 定义对话角色信息
     user_message: ChatCompletionUserMessageParam = {"role": "user", "content": args.p}
+    assistant_message: ChatCompletionAssistantMessageParam = {"role": "assistant", "content":"Summarize the README for me." }
+    # 定义对话历史列表,用户消息
+    messages: List[ChatCompletionMessageParam] = [user_message, assistant_message]
 
-    messages: List[ChatCompletionMessageParam] = [user_message]
-
+    # 工具调用联合
     read_tool: ChatCompletionFunctionToolParam = {
         "type": "function",
         "function": {
@@ -47,7 +51,7 @@ def main():
             },
         },
     }
-
+    # 工具列表联合
     tools: List[ChatCompletionToolUnionParam] = [read_tool]
 
     chat = client.chat.completions.create(
@@ -60,14 +64,16 @@ def main():
         raise RuntimeError("no choices in response")
 
     if chat.choices[0].message.content:
+        # 从第一个选择中获取消息,然后从tool_calls数组中提取第一个工具调用
         print(chat.choices[0].message.content)
 
     for tc in chat.choices[0].message.tool_calls or []:
+        # 将函数参数解析为JSON字符串以获取参数
         args = json.loads(tc.function.arguments)
+        # 执行名字为Read的工具函数
         if tc.function.name == "Read":
             with open(args["file_path"]) as f:
                 print(f.read())
-
 
 if __name__ == "__main__":
     main()
