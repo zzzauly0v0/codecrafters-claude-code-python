@@ -10,7 +10,7 @@ from openai.types.chat import (
     ChatCompletionToolUnionParam, # 工具定义联合体
     ChatCompletionUserMessageParam, # 用户消息专用
     ChatCompletionFunctionToolParam, # 函数工具细节
-
+    ChatCompletionAssistantMessageParam , # 正常消息
 )
 
 API_KEY = os.getenv("OPENROUTER_API_KEY")
@@ -51,6 +51,8 @@ def main():
     }
     # 工具列表联合
     tools: List[ChatCompletionToolUnionParam] = [read_tool]
+
+    # 代理循环功能
     while True:
         chat = client.chat.completions.create(
             model="anthropic/claude-haiku-4.5",
@@ -61,10 +63,6 @@ def main():
         if not chat.choices or len(chat.choices) == 0:
             raise RuntimeError("no choices in response")
 
-        # 获取消息详情的对象
-        message = chat.choices[0].message
-        # 将详情对象放入messages中
-        messages.append(message.to_dict())
         for tc in chat.choices[0].message.tool_calls or []:
             # 将函数参数解析为JSON字符串以获取参数
             args = json.loads(tc.function.arguments)
@@ -72,13 +70,13 @@ def main():
             if tc.function.name == "Read":
                 with open(args["file_path"]) as f:
                     content = f.read()
-                    print(f.read())
-                tool_message = {
-                    "role": "tool",
-                    "tool_call_id": tc,
+
+                tool_message: ChatCompletionAssistantMessageParam = {
+                    "role": "assistant",
+                    "tool_calls": tc.id,
                     "content": content,
                 }
-                messages.append(ChatCompletionMessageParam(tool_message))
+                messages.append(tool_message)
             continue
         if chat.choices[0].message.content:
             # 获取最推荐的消息
