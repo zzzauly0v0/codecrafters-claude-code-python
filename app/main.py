@@ -1,7 +1,7 @@
 import argparse
 import json
 import os
-import sys
+import subprocess
 from typing import List
 
 from openai import OpenAI
@@ -70,6 +70,23 @@ def main():
             }
         }
     }
+    bash_tool: ChatCompletionFunctionToolParam = {
+        "type": "function",
+        "function": {
+            "name": "Bash",
+            "description": "Execute a shell command",
+            "parameters": {
+                "type": "object",
+                "required": ["command"],
+                "properties": {
+                    "command": {
+                        "type": "string",
+                        "description": "The command to execute",
+                    }
+                }
+            }
+        }
+    }
     # 工具列表联合
     tools: List[ChatCompletionToolUnionParam] = [read_tool, write_tool]
     # 代理循环功能
@@ -121,6 +138,19 @@ def main():
                         "role": "tool",
                         "tool_call_id": tc.id,
                         "content": content,
+                    }
+                    messages.append(tool_message)
+                if tc.function.name == "Bash":
+                    command = args["command"]
+                    result = subprocess.run(command.split(),capture_output=True,text=True)
+                    if result.stderr:
+                        tool_output = result.stderr
+                    else:
+                        tool_output = result.stdout
+                    tool_message: ChatCompletionToolMessageParam = {
+                        "role": "tool",
+                        "tool_call_id": tc.id,
+                        "content": tool_output,
                     }
                     messages.append(tool_message)
             continue
