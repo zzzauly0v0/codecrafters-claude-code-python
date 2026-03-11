@@ -10,8 +10,8 @@ from openai.types.chat import (
     ChatCompletionToolUnionParam, # 工具定义联合体
     ChatCompletionUserMessageParam, # 用户消息专用
     ChatCompletionFunctionToolParam, # 函数工具细节
-    ChatCompletionAssistantMessageParam , # 正常消息
-    ChatCompletionToolMessageParam # 工具信息
+    ChatCompletionToolMessageParam, # 工具信息
+    ChatCompletionAssistantMessageParam
 )
 
 API_KEY = os.getenv("OPENROUTER_API_KEY")
@@ -91,24 +91,23 @@ def main():
     tools: List[ChatCompletionToolUnionParam] = [read_tool, write_tool, bash_tool]
     # 代理循环功能
     while True:
+        # 连接ai助手，发起决策请求
         chat = client.chat.completions.create(
             model="anthropic/claude-haiku-4.5",
             messages=messages,
             tools=tools,
         )
+        # 无消息流返回
         if not chat.choices or len(chat.choices) == 0:
             raise RuntimeError("no choices in response")
+        # 提取ai原话
         response_message = chat.choices[0].message
-        # # 记录助手的响应
-        # assistant_message: ChatCompletionAssistantMessageParam = {
-        #     "role":"assistant",
-        #     "content": response_message.content or "",
-        # }
-        # # 添加到messages数组中
-        # if response_message.tool_calls:
-        #     assistant_message["tool_calls"] = response_message.tool_calls
-        # messages.append(assistant_message)
-        messages.append(response_message.to_dict())
+        assistant_message: ChatCompletionAssistantMessageParam = {
+            "role":"assistant",
+            "content": response_message.content,
+        }
+        # 让助手模板存放消息
+        messages.append(assistant_message)
         if response_message.tool_calls:
             for tc in chat.choices[0].message.tool_calls or []:
                 if tc.function.name == "Read":
