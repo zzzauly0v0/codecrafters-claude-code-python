@@ -142,7 +142,7 @@ def main():
                     messages.append(tool_message)
                 if tc.function.name == "Bash":
                     command = json.loads(tc.function.arguments)
-                    result = subprocess.run(command.split(),capture_output=True,text=True)
+                    result = subprocess.run(command,capture_output=True,text=True)
                     if result.stderr:
                         tool_output = result.stderr
                     else:
