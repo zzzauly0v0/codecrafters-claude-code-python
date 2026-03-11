@@ -26,11 +26,11 @@ def main():
         raise RuntimeError("OPENROUTER_API_KEY is not set")
 
     client = OpenAI(api_key=API_KEY, base_url=BASE_URL)
-    # 定义对话角色信息
+    # 定义对话角色信息(初始化的信息)
     user_message: ChatCompletionUserMessageParam = {"role": "user", "content": args.p}
-    assistant_message: ChatCompletionAssistantMessageParam = {"role": "assistant", "content": null }
+    # assistant_message: ChatCompletionAssistantMessageParam = {"role": "assistant", "content": null }
     # 定义对话历史列表,用户消息
-    messages: List[ChatCompletionMessageParam] = [user_message, assistant_message]
+    messages: List[ChatCompletionMessageParam] = [user_message]
 
     # 工具调用联合
     read_tool: ChatCompletionFunctionToolParam = {
@@ -52,27 +52,41 @@ def main():
     }
     # 工具列表联合
     tools: List[ChatCompletionToolUnionParam] = [read_tool]
+    while True:
+        chat = client.chat.completions.create(
+            model="anthropic/claude-haiku-4.5",
+            messages=messages,
+            tools=tools,
+        )
 
-    chat = client.chat.completions.create(
-        model="anthropic/claude-haiku-4.5",
-        messages=messages,
-        tools=tools,
-    )
+        if not chat.choices or len(chat.choices) == 0:
+            raise RuntimeError("no choices in response")
 
-    if not chat.choices or len(chat.choices) == 0:
-        raise RuntimeError("no choices in response")
+        # 获取消息详情的对象
+        message = chat.choices[0].message
+        # 将详情对象放入messages中
+        messages.apend(message.to_dict())
+        for tc in chat.choices[0].message.tool_calls or []:
+            # 将函数参数解析为JSON字符串以获取参数
+            args = json.loads(tc.function.arguments)
+            # 执行名字为Read的工具函数
+            if tc.function.name == "Read":
+                with open(args["file_path"]) as f:
+                    content = f.read()
+                    print(f.read())
+                tool_message = {
+                    "role": "tool",
+                    "tool_call_id": tc,
+                    "content": content,
+                }
+                messages.append(ChatCompletionMessageParam(tool_message))
+            continue
+        if chat.choices[0].message.content:
+            # 获取最推荐的消息
+            print(chat.choices[0].message.content)
+        if chat.choices[0].finish_reason == "stop":
+            exit(0)
 
-    if chat.choices[0].message.content:
-        # 从第一个选择中获取消息,然后从tool_calls数组中提取第一个工具调用
-        print(chat.choices[0].message.content)
-
-    for tc in chat.choices[0].message.tool_calls or []:
-        # 将函数参数解析为JSON字符串以获取参数
-        args = json.loads(tc.function.arguments)
-        # 执行名字为Read的工具函数
-        if tc.function.name == "Read":
-            with open(args["file_path"]) as f:
-                print(f.read())
 
 if __name__ == "__main__":
     main()
